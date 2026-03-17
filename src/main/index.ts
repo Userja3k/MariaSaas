@@ -11,6 +11,8 @@ import { setupStatsHandlers } from './ipc/stats'
 import { setupFinanceHandlers } from './ipc/finance'
 import { setupClientHandlers } from './ipc/clients'
 
+import { backupService } from './services/BackupService'
+
 // --- CONFIGURATION LINUX "BUNKER" ---
 if (process.platform === 'linux') {
   // Sandbox (OK)
@@ -24,6 +26,11 @@ if (process.platform === 'linux') {
   // app.disableHardwareAcceleration();
 
   // console.log('🐧 Linux Mode: Stable (X11 + No Sandbox)')
+}
+
+// Désactiver le cache en dev pour éviter les erreurs "Failing CreateMapBlock"
+if (is.dev) {
+  app.commandLine.appendSwitch('disable-http-cache')
 }
 
 function createWindow(): void {
@@ -78,9 +85,14 @@ app.whenReady().then(async () => {
   // console.log('🚀 App Ready...')
   electronApp.setAppUserModelId('com.mariasaas')
 
-  // Init DB
+  // Init DB & Backups
   try {
     await authService.ensureSuperAdminExists()
+    
+    // Déclenchement du backup automatique au démarrage
+    console.log('📦 Initialisation de la sauvegarde automatique...')
+    backupService.createBackup()
+    
     // console.log('✅ DB OK');
   } catch (e) {
     console.error(e)
